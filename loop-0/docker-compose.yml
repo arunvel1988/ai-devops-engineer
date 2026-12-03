@@ -1,0 +1,153 @@
+
+version: "3.8"
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: uade-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-uade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-db-password}
+      POSTGRES_DB: uade
+      JIRA_DB_PASSWORD: ${JIRA_DB_PASSWORD:-change-this-jira-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  jira:
+    image: atlassian/jira-software:${JIRA_IMAGE_TAG:-11.3.15-jdk21}
+    container_name: uade-jira
+    depends_on:
+      - postgres
+    ports:
+      - "${JIRA_PORT:-8080}:8080"
+    volumes:
+      - jira_data:/var/atlassian/application-data/jira
+    environment:
+      JVM_MINIMUM_MEMORY: ${JIRA_MIN_MEMORY:-2048m}
+      JVM_MAXIMUM_MEMORY: ${JIRA_MAX_MEMORY:-4096m}
+    restart: unless-stopped
+
+  agent:
+    build: ./agent
+    container_name: uade-agent
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-uade}:${POSTGRES_PASSWORD:-change-this-db-password}@postgres:5432/uade
+      PROMETHEUS_URL: http://prometheus:9090
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - agent_workspace:/workspace
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  event-watcher:
+    build: ./agent
+    container_name: uade-docker-event-watcher
+    command: ["python", "-m", "app.watcher"]
+    env_file:
+      - .env
+    environment:
+      AGENT_URL: http://agent:8000
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - agent
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: uade-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - alertmanager
+      - cadvisor
+      - node-exporter
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: uade-alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    container_name: uade-cadvisor
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    ports:
+      - "8085:8080"
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: uade-node-exporter
+    command:
+      - --path.rootfs=/host
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: uade-n8n
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      GENERIC_TIMEZONE: ${TZ:-Asia/Kolkata}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-replace-this-long-key}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  jira_data:
+  prometheus_data:
+  alertmanager_data:
+  n8n_data:
+  agent_workspace:
