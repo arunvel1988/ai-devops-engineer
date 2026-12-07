@@ -1,1 +1,18 @@
 #########
+
+
+Expected sequence:
+1. Prometheus detects the failure.
+2. Alertmanager fires the alert.
+3. Plane automatically creates DEV-001.
+4. Plane assigns it to AI DevOps Engineer.
+5. AI agent picks up DEV-001.
+6. Groq investigates.
+7. AI investigation appears as a comment on DEV-001.
+8. Engineer approves remediation.
+9. Container restarts and health is verified.
+10. Plane ticket is resolved.
+This is the architecture I will follow for the final ZIP: Docker Compose only, Plane-first ticket creation, assignment-driven AI investigation, and approval-based remediation.
+
+
+
