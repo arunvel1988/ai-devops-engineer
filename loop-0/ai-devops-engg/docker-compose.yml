@@ -1,0 +1,168 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: uade-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-uade}
+      POSTGRES_USER: ${POSTGRES_USER:-uade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-uade} -d ${POSTGRES_DB:-uade}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [uade]
+
+  # Alertmanager sends alerts to this small Plane API adapter.
+  # This service creates/assigns the Plane ticket. It does NOT call Groq.
+  plane-relay:
+    build: .
+    container_name: uade-plane-relay
+    command: ["uvicorn", "app.relay:app", "--host", "0.0.0.0", "--port", "8001"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-uade}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-uade}
+    ports:
+      - "8001:8001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [uade]
+
+  # This worker only polls Plane for work items already assigned to the AI member.
+  # Groq investigation begins after the ticket exists and is assigned.
+  agent:
+    build: .
+    container_name: uade-ai-agent
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-uade}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-uade}
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [uade]
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: uade-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - alertmanager
+      - blackbox-exporter
+      - node-exporter
+      - cadvisor
+    networks: [uade]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: uade-alertmanager
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      - plane-relay
+    networks: [uade]
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: uade-blackbox-exporter
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/blackbox/blackbox.yml"
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [uade]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: uade-node-exporter
+    restart: unless-stopped
+    command:
+      - "--path.rootfs=/host"
+    volumes:
+      - "/:/host:ro,rslave"
+    networks: [uade]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: uade-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - "/dev/kmsg"
+    volumes:
+      - "/:/rootfs:ro"
+      - "/var/run:/var/run:ro"
+      - "/sys:/sys:ro"
+      - "/var/lib/docker:/var/lib/docker:ro"
+      - "/dev/disk:/dev/disk:ro"
+    networks: [uade]
+
+  # Sample app used for the real failure-to-ticket demonstration.
+  demo-web:
+    image: nginx:alpine
+    container_name: demo-web
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    labels:
+      - "uade.demo=true"
+      - "uade.role=demo-web"
+    networks: [uade]
+
+  # Optional n8n for future notification extensions. It is not in the core alert path.
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: uade-n8n
+    profiles: ["optional"]
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [uade]
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  n8n_data:
+
+networks:
+  uade:
+    driver: bridge

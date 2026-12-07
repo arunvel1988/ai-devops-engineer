@@ -1,0 +1,1 @@
+This is a learning integration project. Plane Community Edition is distributed under its own license and is installed from Plane's official upstream Docker Compose installer. Prometheus, Alertmanager, Blackbox Exporter, Node Exporter, cAdvisor, PostgreSQL, n8n, FastAPI and other dependencies retain their respective licenses.
