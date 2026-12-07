@@ -13,10 +13,10 @@ if [[ ! -f plane/plane-app/docker-compose.yaml || ! -f plane/plane-app/plane.env
 fi
 
 echo "[1/2] Starting Plane Community Edition (official Docker Compose stack)..."
-docker compose -f plane/plane-app/docker-compose.yaml --env-file plane/plane-app/plane.env up -d
+docker-compose -f plane/plane-app/docker-compose.yaml --env-file plane/plane-app/plane.env up -d
 
 echo "[2/2] Starting monitoring, Alertmanager-to-Plane relay, AI worker and demo app..."
-docker compose up -d --build
+docker-compose up -d --build
 
 echo
 echo "Stack started. Check with: docker compose ps"
