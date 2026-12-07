@@ -1,2 +1,24 @@
 ########
 
+unzip Universal_AI_DevOps_Engineer_COMPLETE_FULL_PROJECT_WITH_START_SCRIPTS.zip
+
+cd Universal_AI_DevOps_Engineer_Plane_First
+
+chmod +x *.sh plane/bootstrap.sh
+
+
+./setup.sh
+
+./plane/bootstrap.sh
+
+./check.sh
+
+./start.sh
+
+./import-n8n-workflow.sh
+
+grep '^DASHBOARD_ACCESS_KEY=' .env
+
+./demo-stop-web.sh
+################################
+
