@@ -15,4 +15,21 @@ Expected sequence:
 This is the architecture I will follow for the final ZIP: Docker Compose only, Plane-first ticket creation, assignment-driven AI investigation, and approval-based remediation.
 
 
+###############
+
+
+cd Universal_AI_DevOps_Engineer_Plane_First
+
+./plane/bootstrap.sh
+
+cp .env.example .env
+nano .env
+
+./start.sh
+
+
+./demo-stop-web.sh
+
+#########
+
 
