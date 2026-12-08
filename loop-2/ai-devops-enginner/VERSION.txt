@@ -1,0 +1,5 @@
+Universal AI DevOps Engineer — Plane-free Incident Command Center
+Version: 2.0.0
+Build date: 2026-12-08
+Architecture: Docker Compose, FastAPI, PostgreSQL, Prometheus, Alertmanager, Blackbox Exporter, Node Exporter, cAdvisor, Groq, n8n
+Ticketing: Built-in PostgreSQL incidents + dashboard (no Plane dependency)

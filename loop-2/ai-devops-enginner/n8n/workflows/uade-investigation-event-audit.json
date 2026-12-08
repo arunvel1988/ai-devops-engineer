@@ -1,0 +1,130 @@
+{
+  "name": "UADE - AI Investigation and Remediation Event Audit",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "uade-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f487eee8-86b0-455f-b36a-f8f3cd6f98a6",
+      "name": "UADE Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "uade-event"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "event-secret",
+              "leftValue": "={{ $json.headers['x-uade-key'] || '' }}",
+              "rightValue": "={{ $env.N8N_WEBHOOK_KEY }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1ba7289f-a297-4207-90e6-7265877ce3b6",
+      "name": "Validate Internal Event Key",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, identifier: $json.body.identifier, event: $json.body.event, state: $json.body.state, note: 'Event recorded in n8n execution history' } }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "288412ca-5814-4b57-bf3e-55cbc4063a9e",
+      "name": "Acknowledge Incident Event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: false, message: 'Unauthorized internal event' } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "1cdd3a90-a2c2-46f3-8716-fcf4a507e8ef",
+      "name": "Reject Untrusted Event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "UADE Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Internal Event Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Internal Event Key": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge Incident Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Untrusted Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "versionId": "7d1f7b2d-5f00-4a2e-b8b2-7a7d1b1f0a12",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
