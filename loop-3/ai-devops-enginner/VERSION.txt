@@ -1,0 +1,3 @@
+Universal AI DevOps Engineer
+Version: 3.0.0
+Features: Docker container monitoring view, Jira-style ticket workspace, AI DevOps Engineer auto-assignment, concise structured AI recommendations, human-approved demo remediation, AI-generated deliverables.

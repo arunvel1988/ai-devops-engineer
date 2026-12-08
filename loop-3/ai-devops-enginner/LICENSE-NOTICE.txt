@@ -1,0 +1,1 @@
+This package contains original integration code and configuration authored for this demonstration, plus references to third-party container images and libraries. Third-party components retain their respective licenses and terms. Review each dependency and image license before production use.

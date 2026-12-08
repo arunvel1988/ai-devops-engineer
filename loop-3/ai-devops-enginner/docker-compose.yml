@@ -1,0 +1,136 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: uade-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-uade}
+      POSTGRES_USER: ${POSTGRES_USER:-uade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./setup.sh first}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-uade} -d ${POSTGRES_DB:-uade}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [uade]
+
+  agent:
+    build: .
+    image: uade-incident-manager:1.0.0
+    container_name: uade-ai-agent
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-uade}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-uade}
+      PROMETHEUS_URL: http://prometheus:9090
+      N8N_APPROVAL_WEBHOOK_URL: http://n8n:5678/webhook/uade-approval
+      N8N_EVENT_WEBHOOK_URL: http://n8n:5678/webhook/uade-event
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [uade]
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: uade-prometheus
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.enable-lifecycle"]
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on: [alertmanager, blackbox-exporter, node-exporter, cadvisor]
+    networks: [uade]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: uade-alertmanager
+    restart: unless-stopped
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    ports: ["9093:9093"]
+    volumes: [./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro]
+    depends_on: [agent]
+    networks: [uade]
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: uade-blackbox-exporter
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: [./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro]
+    networks: [uade]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: uade-node-exporter
+    restart: unless-stopped
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro,rslave"]
+    networks: [uade]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: uade-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices: ["/dev/kmsg"]
+    volumes:
+      - "/:/rootfs:ro"
+      - "/var/run:/var/run:ro"
+      - "/sys:/sys:ro"
+      - "/var/lib/docker:/var/lib/docker:ro"
+      - "/dev/disk:/dev/disk:ro"
+    networks: [uade]
+
+  demo-web:
+    image: nginx:alpine
+    container_name: demo-web
+    restart: unless-stopped
+    ports: ["8088:80"]
+    labels: ["uade.demo=true", "uade.role=demo-web"]
+    networks: [uade]
+
+  # Start only for the CPU incident demo: ./demo-high-cpu-start.sh
+  cpu-demo:
+    image: alpine:3.20
+    container_name: uade-cpu-demo
+    profiles: ["cpu-test"]
+    command: ["sh", "-c", "while :; do :; done"]
+    cpus: "0.50"
+    restart: unless-stopped
+    labels: ["uade.demo=true", "uade.role=cpu-stress-test"]
+    networks: [uade]
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: uade-n8n
+    restart: unless-stopped
+    ports: ["5678:5678"]
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run ./setup.sh first}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_WEBHOOK_KEY: ${N8N_WEBHOOK_KEY:?Run ./setup.sh first}
+      APPROVAL_API_KEY: ${APPROVAL_API_KEY:?Run ./setup.sh first}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    depends_on: [agent]
+    networks: [uade]
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  n8n_data:
+networks:
+  uade:
+    driver: bridge

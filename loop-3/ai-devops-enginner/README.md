@@ -1,0 +1,127 @@
+# Universal AI DevOps Engineer — Work Management Edition
+
+A Docker Compose platform for **all DevOps work**, not only monitoring incidents. It combines a Jira-style ticket workspace, PostgreSQL work-item tracking, Groq-assisted technical analysis, Prometheus/Alertmanager monitoring, n8n approval workflows, and allowlisted remediation.
+
+## What you can manage
+
+- Tasks, incidents, bugs, changes, service requests, maintenance, security work, deployments, CI/CD pipeline failures, documentation, access requests, and general operational work.
+- DevOps areas: Linux & Systems, Docker & Containers, Kubernetes & Platforms, GitHub & CI/CD, Cloud & Infrastructure, Terraform & IaC, Networking & DNS, Monitoring & Observability, Security & Compliance, Databases & Storage, Release & Deployment, Backup & Recovery, Automation & Scripting.
+- Add descriptions, command output, Linux logs, GitHub Actions run details, acceptance criteria, due dates, projects, assignees, priorities, comments, and workflow status.
+- Ask Groq to investigate any ticket. It analyzes ticket context, supplied logs, Docker inventory, Prometheus metrics, and (when configured) GitHub Actions run logs.
+- **Generate real implementation deliverables for any ticket:** Bash scripts, Python automation, Ansible playbooks, Terraform, Docker Compose, GitHub Actions workflows, SQL, Nginx/systemd config, and runbooks. Generated outputs are saved to the ticket, can be copied or downloaded, and are never executed automatically.
+
+## Jira-like workspace
+
+- Board with Backlog, To do, In progress, Blocked, In review, and Done columns.
+- Drag and drop tickets between columns.
+- List view, search, filters, project views, priorities, assignees, and ticket details.
+- Create and edit tickets, add comments, and view AI investigation and evidence.
+- Alertmanager automatically creates incident tickets in the same workspace.
+
+## Quick start
+
+```bash
+chmod +x *.sh
+./setup.sh
+./check.sh
+./start.sh
+./import-n8n-workflow.sh
+```
+
+Open the n8n UI and activate both imported workflows if they are not active. Get the dashboard key with:
+
+```bash
+grep '^DASHBOARD_ACCESS_KEY=' .env
+```
+
+URLs:
+
+- Dashboard: `http://YOUR_VM_IP:8000`
+- n8n: `http://YOUR_VM_IP:5678`
+- Prometheus: `http://YOUR_VM_IP:9090`
+- Alertmanager: `http://YOUR_VM_IP:9093`
+- Demo web: `http://YOUR_VM_IP:8088`
+
+## GitHub Actions log integration (optional)
+
+Add a GitHub fine-grained personal access token with read-only access to Actions metadata/logs for the required repository:
+
+```dotenv
+GITHUB_TOKEN=github_pat_...
+```
+
+Restart the app with `./restart.sh`. When creating a ticket, provide `owner/repository` and the Actions run ID. AI investigation will retrieve run metadata and downloadable job logs. If no token is configured, paste the relevant GitHub Actions output into the ticket description instead.
+
+## Ticket workflow
+
+1. Create a ticket from the dashboard, or let Alertmanager create an incident automatically.
+2. Add logs, command output, run links, impact, and expected result.
+3. Select **Investigate with AI** (or leave the create-ticket AI option enabled).
+4. Groq returns an analysis, likely causes, checks, recommended next steps, and risks.
+5. In the ticket's **Build / Generate Deliverable** panel, choose an output (for example Bash script), add environment details, and generate the actual implementation. Review, copy, or download the saved artifact.
+6. Update status, assignee, priority, comments, and due date as work progresses.
+6. For monitoring incidents with an allowlisted remediation, a human can approve/reject through n8n. The agent verifies recovery before marking the ticket done.
+
+## Demo: HTTP outage
+
+```bash
+./demo-stop-web.sh
+```
+
+Wait for the Blackbox alert and inspect the automatically created ticket. Restore the app with:
+
+```bash
+./demo-start-web.sh
+```
+
+## Demo: high CPU container
+
+```bash
+./demo-high-cpu-start.sh
+```
+
+Wait for `ContainerHighCPU` to fire. Inspect the ticket and approve the allowlisted stop action from the dashboard. Stop manually with:
+
+```bash
+./demo-high-cpu-stop.sh
+```
+
+## Fresh installation on another machine
+
+This ZIP is self-contained for a new Ubuntu/Docker host. It includes `.env.example`; `./setup.sh` creates a machine-specific `.env` and generates fresh passwords and access keys. If the template is missing for any reason, the setup script also contains fallback defaults and can still create `.env`. No backup, upgrade, Plane, workspace, or project configuration is required.
+
+```bash
+unzip Universal_AI_DevOps_Engineer_ALL_TASKS_CODE_GENERATION.zip
+cd Universal_AI_DevOps_Engineer
+chmod +x *.sh
+./setup.sh
+./check.sh
+./start.sh
+./import-n8n-workflow.sh
+```
+
+Open n8n and activate both imported workflows if they are not already active. To install on a different machine, extract the same ZIP there and run these commands again; that machine gets its own generated secrets and `.env`. Add the optional GitHub token to `.env` only if GitHub Actions log retrieval is needed.
+
+## Security notes
+
+- AI analysis is advisory. It must not execute arbitrary shell commands.
+- Container remediation is restricted to explicit allowlists in `.env`.
+- The Docker socket is highly privileged even when mounted read-only. Keep this host trusted and do not expose agent APIs or Docker socket publicly.
+- Use a firewall or reverse proxy with authentication/TLS before exposing the dashboard or n8n beyond a trusted network.
+- Never commit `.env`, API tokens, logs containing secrets, or customer data.
+
+## Validation scope
+
+The package includes Python, YAML, JSON, shell, and browser-JavaScript source. Static validation can be run with `./check.sh`; live Groq, GitHub, Docker, Prometheus, and n8n integration still needs to be tested in your environment.
+
+
+## Two main dashboard links
+
+After starting the stack, use these two application views (both protected by the dashboard access key):
+
+- **Container Monitor:** `http://YOUR_VM_IP:8000/monitoring` — live Docker Engine inventory, running/stopped state, image, health, published ports and restart count. Refreshes automatically every 12 seconds.
+- **Tickets & AI Work:** `http://YOUR_VM_IP:8000/tickets` — Jira-style ticket board/list, AI DevOps Engineer ownership, concise AI recommendation, approval state, activity, comments and generated deliverables.
+
+New manual tickets and Alertmanager-created incident tickets are assigned to **AI DevOps Engineer** by default. The AI recommendation is formatted into a short summary, one recommended action, ordered steps, evidence, safe read-only commands, risk, approval requirement, rollback and verification.
+
+The monitoring view reads Docker state through the Docker socket mounted into the agent container. It is read-only; it does not expose stop/restart controls.

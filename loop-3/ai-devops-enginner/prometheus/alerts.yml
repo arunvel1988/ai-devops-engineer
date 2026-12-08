@@ -1,0 +1,50 @@
+groups:
+  - name: demo-application
+    rules:
+      - alert: DemoWebDown
+        expr: probe_success{job="demo-web"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: demo-web
+          team: ai-devops
+        annotations:
+          summary: "demo-web is DOWN"
+          description: "Prometheus Blackbox Exporter cannot reach http://demo-web/. The application health probe has failed for at least 30 seconds."
+
+  - name: infrastructure
+    rules:
+      - alert: HostHighCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "Host CPU above 80%"
+          description: "Host CPU usage has exceeded 80% for 2 minutes."
+
+      - alert: HostHighMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "Host memory usage above 90%"
+          description: "Host memory usage has exceeded 90% for 2 minutes."
+      - alert: ContainerHighCPU
+        expr: |
+          (
+            100 * sum by (name) (rate(container_cpu_usage_seconds_total{name=~".*uade-cpu-demo.*", image!=""}[1m]))
+            / on(name) max by (name) (container_spec_cpu_quota{name=~".*uade-cpu-demo.*", image!=""} / container_spec_cpu_period{name=~".*uade-cpu-demo.*", image!=""})
+          ) > 80
+        for: 1m
+        labels:
+          severity: warning
+          service: uade-cpu-demo
+          container: uade-cpu-demo
+        annotations:
+          summary: "Container {{ $labels.name }} CPU above 80% of its limit"
+          description: "Container CPU utilization has exceeded 80% of its configured CPU quota for at least 1 minute. Human approval is required to stop the allowlisted test container."
+
