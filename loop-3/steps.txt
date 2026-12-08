@@ -1,1 +1,11 @@
 ############################################
+
+chmod +x *.sh
+
+./stop.sh
+
+./upgrade-env.sh
+
+./check.sh
+
+./start.sh
