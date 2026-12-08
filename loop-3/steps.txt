@@ -1,11 +1,12 @@
 ############################################
 
+
 chmod +x *.sh
 
-./stop.sh
-
-./upgrade-env.sh
+./setup.sh
 
 ./check.sh
 
 ./start.sh
+
+./import-n8n-workflow.sh
