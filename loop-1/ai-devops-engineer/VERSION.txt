@@ -1,0 +1,5 @@
+Universal AI DevOps Engineer Command Center
+Release: 2.0.1 - Complete incident lifecycle with Plane auto-close
+Deployment: Docker Compose only
+Entry points: setup.sh, plane/bootstrap.sh, start.sh, stop.sh, restart.sh, status.sh, logs.sh
+Runbook: RUN_STEPS.md

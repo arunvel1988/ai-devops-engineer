@@ -1,0 +1,5 @@
+.env
+plane/setup.sh
+plane/plane-app/
+__pycache__/
+*.pyc

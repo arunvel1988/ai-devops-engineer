@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: plane-ticket-relay
+  group_by: ["alertname", "service", "instance"]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: plane-ticket-relay
+    webhook_configs:
+      - url: http://plane-relay:8001/alertmanager
+        send_resolved: true
