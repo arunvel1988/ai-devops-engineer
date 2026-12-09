@@ -1,1 +1,11 @@
 #########
+
+chmod +x *.sh
+
+./setup.sh
+
+./check.sh
+
+./start.sh
+
+./import-n8n-workflow.sh
