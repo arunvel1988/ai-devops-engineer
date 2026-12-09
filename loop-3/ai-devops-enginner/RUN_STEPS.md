@@ -102,3 +102,16 @@ Generated artifacts are never executed automatically. Review scripts and configu
 - Ticket management and AI suggestions: `http://YOUR_VM_IP:8000/tickets`
 
 All new tickets (including alert-generated incidents) are initially assigned to **AI DevOps Engineer**. Open a ticket to see the AI's concise recommendation card: status, summary, exact recommended action, steps, facts, confidence, risk, approval requirement, rollback and verification.
+
+
+## Permission recovery (existing installation)
+
+If Prometheus cannot read its YAML config or n8n cannot import workflows, keep the existing `.env` and named volumes. Extract the updated project files, then run:
+
+```bash
+chmod +x *.sh
+./repair-permissions.sh
+./import-n8n-workflow.sh
+```
+
+Prometheus/Alertmanager/Blackbox configs and n8n workflow files are baked into their images. The n8n data volume is initialized as UID/GID 1000 for the `node` process. Avoid `chmod -R 777` and do not use `docker compose down -v`.

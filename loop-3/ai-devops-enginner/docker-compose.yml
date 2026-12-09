@@ -35,34 +35,39 @@ services:
     networks: [uade]
 
   prometheus:
-    image: prom/prometheus:v3.1.0
+    build:
+      context: ./prometheus
+      dockerfile: Dockerfile
+    image: uade-prometheus:3.1.0
     container_name: uade-prometheus
     restart: unless-stopped
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.enable-lifecycle"]
     ports: ["9090:9090"]
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     depends_on: [alertmanager, blackbox-exporter, node-exporter, cadvisor]
     networks: [uade]
 
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    build:
+      context: ./alertmanager
+      dockerfile: Dockerfile
+    image: uade-alertmanager:0.28.1
     container_name: uade-alertmanager
     restart: unless-stopped
     command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
     ports: ["9093:9093"]
-    volumes: [./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro]
     depends_on: [agent]
     networks: [uade]
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.25.0
+    build:
+      context: ./blackbox
+      dockerfile: Dockerfile
+    image: uade-blackbox-exporter:0.25.0
     container_name: uade-blackbox-exporter
     restart: unless-stopped
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
-    volumes: [./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro]
     networks: [uade]
 
   node-exporter:
@@ -106,8 +111,21 @@ services:
     labels: ["uade.demo=true", "uade.role=cpu-stress-test"]
     networks: [uade]
 
+  n8n-data-permissions:
+    image: alpine:3.20
+    container_name: uade-n8n-data-permissions
+    user: "0:0"
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["mkdir -p /data && chown -R 1000:1000 /data && chmod 0700 /data"]
+    volumes:
+      - n8n_data:/data
+
   n8n:
-    image: n8nio/n8n:latest
+    build:
+      context: ./n8n
+      dockerfile: Dockerfile
+    image: uade-n8n:latest
     container_name: uade-n8n
     restart: unless-stopped
     ports: ["5678:5678"]
@@ -123,8 +141,9 @@ services:
       GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
     volumes:
       - n8n_data:/home/node/.n8n
-      - ./n8n/workflows:/workflows:ro
-    depends_on: [agent]
+    depends_on:
+      agent: {condition: service_started}
+      n8n-data-permissions: {condition: service_completed_successfully}
     networks: [uade]
 
 volumes:

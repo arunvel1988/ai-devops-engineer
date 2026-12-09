@@ -42,6 +42,21 @@ URLs:
 - Alertmanager: `http://YOUR_VM_IP:9093`
 - Demo web: `http://YOUR_VM_IP:8088`
 
+
+### Permission-safe configuration and n8n import
+
+Prometheus, Alertmanager and Blackbox Exporter configuration files are copied into their images at build time, so their non-root processes do not need to traverse host project directories (including projects extracted under `/root`). n8n workflow JSON files are also copied into its image as read-only files. The n8n named data volume is initialized with ownership for UID 1000 (`node`) before n8n starts. No `chmod 777` workaround is required.
+
+If upgrading an existing installation, extract the updated project files over the existing project (keep your `.env`), then run:
+
+```bash
+chmod +x *.sh
+./repair-permissions.sh
+./import-n8n-workflow.sh
+```
+
+The repair script preserves PostgreSQL, Prometheus and n8n named volumes. It does not run `docker compose down -v`.
+
 ## GitHub Actions log integration (optional)
 
 Add a GitHub fine-grained personal access token with read-only access to Actions metadata/logs for the required repository:
