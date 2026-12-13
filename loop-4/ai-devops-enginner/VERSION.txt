@@ -1,0 +1,5 @@
+Universal AI DevOps Engineer
+Version: 3.0.0
+Build: Reliability + Tool Calling + Evidence + Generic Approvals + Incident Knowledge + UI Refresh
+Base: User-supplied ai-devops-enginner(1).zip
+Deployment: Docker Compose
