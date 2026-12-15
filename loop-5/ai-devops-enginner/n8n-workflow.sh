@@ -1,4 +1,4 @@
-```bash
+
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -191,4 +191,4 @@ echo "- Existing n8n volumes were not deleted."
 echo "- Existing credentials were not intentionally modified."
 echo "- Review duplicate workflows if you have imported them before."
 echo "- Never run docker-compose down -v to fix an import problem."
-```
+
