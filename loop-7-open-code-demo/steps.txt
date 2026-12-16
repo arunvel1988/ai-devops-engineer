@@ -1,24 +1,18 @@
 #########
 
 
-curl -fsSL https://opencode.ai/v2/install | bash
 
-source ~/.bashrc
-
-opencode auth login opencode
-
-opencode models opencode
-
-
-
+cd ai-devops-enginner
 chmod +x *.sh
-./setup-swap.sh
+./install-compose-v2.sh
+
 ./setup.sh
+
 ./check.sh
-./start.sh
+
 ./n8n-workflow.sh
 
-curl http://localhost:8000/health
+
 
 
 
