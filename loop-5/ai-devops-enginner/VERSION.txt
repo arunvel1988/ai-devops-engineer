@@ -1,5 +1,0 @@
-Universal AI DevOps Engineer
-Version: 4.0.0
-Build: Existing incident platform + autonomous AI project planning + six specialist agents + dependency-aware task worker + project artifact store + Projects dashboard + n8n import backup/readiness checks
-Base: UADE_DevOps_Engineer_Complete_Docker_Compose_Hyphen_v4.zip
-Deployment: Docker Compose (hyphenated docker-compose CLI)
