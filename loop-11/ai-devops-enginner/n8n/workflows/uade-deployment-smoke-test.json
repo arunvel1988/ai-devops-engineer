@@ -1,0 +1,198 @@
+{
+  "name": "UADE - Deployment Smoke Test",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "uade-deploy-verify",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "uade-deployment-verification-webhook",
+      "name": "Deployment Verification Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.headers['x-uade-key'] || '' }}",
+              "rightValue": "93a9d63ad87ba1107fc8ae8a72d839093ba950e46b5bf6cb3289d1f6521e499f",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "auth-check"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "uade-authorize-request",
+      "name": "Authorize Request",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://demo-web/",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "uade-smoke-test-demo-web",
+      "name": "Smoke Test Demo Web",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{identifier:'deployment-smoke-test',event:'deployment_smoke_test',state:'passed',summary:'Demo web returned HTTP response; inspect this workflow execution for response details.'}}];"
+      },
+      "id": "uade-build-verification-result",
+      "name": "Build Verification Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        950,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/n8n-event",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-UADE-Key",
+              "value": "93a9d63ad87ba1107fc8ae8a72d839093ba950e46b5bf6cb3289d1f6521e499f"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}"
+      },
+      "id": "uade-audit-verification",
+      "name": "Audit Verification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1190,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {accepted:false,message:'Unauthorized'} }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "uade-reject-unauthorized",
+      "name": "Reject Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Deployment Verification Webhook": {
+      "main": [
+        [
+          {
+            "node": "Authorize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorize Request": {
+      "main": [
+        [
+          {
+            "node": "Smoke Test Demo Web",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Smoke Test Demo Web": {
+      "main": [
+        [
+          {
+            "node": "Build Verification Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Verification Result": {
+      "main": [
+        [
+          {
+            "node": "Audit Verification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}
