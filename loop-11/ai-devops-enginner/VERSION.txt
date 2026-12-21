@@ -1,1 +1,0 @@
-UADE v13 - Kubernetes Prometheus alerts, Alertmanager-to-AI routing, Kind kubeconfig repair, and GitHub automatic incident intake.
