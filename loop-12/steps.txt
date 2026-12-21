@@ -1,1 +1,10 @@
 
+kubectl create namespace uade-k8s-lab
+
+kubectl create deployment broken-web \
+  --image=nginx:uade-invalid-test \
+  --replicas=1 \
+  -n uade-k8s-lab
+
+
+kubectl get pods -n uade-k8s-lab -w
