@@ -1,0 +1,16 @@
+groups:
+  - name: memory-container
+    rules:
+      - alert: ContainerHighMemory
+        expr: |
+          (sum by (name) (container_memory_working_set_bytes{name=~".*uade-direct-mem-demo.*"}) / sum by (name) (container_spec_memory_limit_bytes{name=~".*uade-direct-mem-demo.*"} > 0)) > 0.80
+          or
+          max by (name) (label_replace((sum by (id) (container_memory_working_set_bytes{id=~".*docker-.*"}) / on(id) (container_spec_memory_limit_bytes{id=~".*docker-.*"} == 134217728)) > 0.80, "name", "uade-direct-mem-demo", "id", ".*"))
+        for: 1m
+        labels:
+          severity: warning
+          service: uade-direct-mem-demo
+          container: uade-direct-mem-demo
+        annotations:
+          summary: "Container uade-direct-mem-demo memory above 80% of its 128 MiB limit"
+          description: "Container memory working set exceeded 80% of its limit for 1 minute. Human approval is required before remediation."

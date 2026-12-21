@@ -1,0 +1,137 @@
+{
+  "name": "UADE - Daily Operations Pulse",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "uade-daily-at-09:00",
+      "name": "Daily at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://prometheus:9090/api/v1/query?query=up",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "uade-collect-prometheus-targets",
+      "name": "Collect Prometheus Targets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$json.data?.result||[]; const down=r.filter(x=>Number(x.value?.[1])===0); return [{json:{identifier:'daily-ops-pulse',event:'daily_ops_pulse',state:down.length?'attention_required':'healthy',summary:`Daily infrastructure pulse: ${r.length-down.length}/${r.length} targets healthy; ${down.length} unhealthy.`}}];"
+      },
+      "id": "uade-create-daily-ops-pulse",
+      "name": "Create Daily Ops Pulse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/n8n-event",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-UADE-Key",
+              "value": "643a7ffbf3040b0424f14fa083c665d35c598e1ea119da045bb8327a403b6c55"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}"
+      },
+      "id": "uade-store-daily-pulse",
+      "name": "Store Daily Pulse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        950,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Collect Prometheus Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Prometheus Targets": {
+      "main": [
+        [
+          {
+            "node": "Create Daily Ops Pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Daily Ops Pulse": {
+      "main": [
+        [
+          {
+            "node": "Store Daily Pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

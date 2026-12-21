@@ -1,0 +1,18 @@
+groups:
+  - name: cpu-container
+    rules:
+      - alert: ContainerHighCPU
+        # Matches by container name; the second half is a fallback that matches the demo by its 0.30-core quota
+        # (for hosts where cAdvisor cannot attach container names).
+        expr: |
+          sum by (name) (rate(container_cpu_usage_seconds_total{name=~".*uade-direct-cpu-demo.*"}[1m])) > 0.24
+          or
+          max by (name) (label_replace((sum by (id) (rate(container_cpu_usage_seconds_total{id=~".*docker-.*"}[1m])) > 0.24) and on(id) (container_spec_cpu_quota{id=~".*docker-.*"} == 30000), "name", "uade-direct-cpu-demo", "id", ".*"))
+        for: 1m
+        labels:
+          severity: warning
+          service: uade-direct-cpu-demo
+          container: uade-direct-cpu-demo
+        annotations:
+          summary: "Container uade-direct-cpu-demo CPU above 80% of its 0.30-core limit"
+          description: "Container CPU usage exceeded 0.24 cores for 1 minute. Human approval is required before remediation."
