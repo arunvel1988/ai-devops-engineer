@@ -1,6 +1,0 @@
-#######
-
-curl -s -XPOST localhost:9093/api/v2/alerts -H 'Content-Type: application/json' -d '[{
- "labels":{"alertname":"ContainerHighCPU","severity":"warning","service":"uade-direct-cpu-demo","container":"uade-direct-cpu-demo"},
- "annotations":{"summary":"TEST: uade-direct-cpu-demo CPU above 80% of its limit","description":"Manual test alert. Human approval is required before remediation."}
-}]'

@@ -1,3 +1,0 @@
-UADE Provider-Neutral Edition 2.1 - Incident AI Fast/Small Fallback
-Incident analysis: one compact JSON request, 75-second primary timeout, 180-token cap, automatic Qwen3:1.7b fallback.
-n8n startup: backup and re-import workflow definitions to synchronize webhook keys without deleting persistent data.
