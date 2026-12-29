@@ -1,1 +1,14 @@
 
+#########################################################
+
+cd ai-devops-enginner
+
+sudo ./security/docker-authz/install-plugin.sh
+
+docker run -d \
+  --name suspicious-app \
+  ghcr.io/unknown-org/malicious-app:latest
+
+  #########################################################
+
+  
