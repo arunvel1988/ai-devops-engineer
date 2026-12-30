@@ -13,6 +13,15 @@ docker run -d \
 
   docker compose up -d --force-recreate agent
 
+  docker compose up -d --force-recreate code-scan-worker
+
+  docker compose exec code-scan-worker sh -c '
+if [ -n "$SONARQUBE_TOKEN" ]; then
+  echo "SUCCESS: Token loaded inside worker"
+else
+  echo "FAILED: Token missing inside worker"
+fi'
+
     #########################################################
 
   
