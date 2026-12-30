@@ -31,4 +31,13 @@ Project key = 	uade_arunvel1988_docker_app_ci
 
 
     #########################################################
+
+docker compose exec -T code-scan-worker python - <<'PY'
+import os,httpx
+url=os.getenv("SONARQUBE_URL","http://sonarqube:9000").rstrip("/")
+token=os.getenv("SONARQUBE_TOKEN","")
+r=httpx.get(url+"/api/authentication/validate",auth=(token,""),timeout=15)
+print("HTTP:",r.status_code)
+print("Response:",r.text)
+PY
   
